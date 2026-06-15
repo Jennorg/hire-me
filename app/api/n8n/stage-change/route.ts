@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/server";
 import { z } from "zod";
+import { getEmailTemplate } from "@/lib/email-templates";
 
 // Schema de validación para el payload de n8n
 const stageChangeSchema = z.object({
@@ -146,6 +147,19 @@ export async function POST(req: NextRequest) {
       },
     });
 
+    const job = candidate.jobs as any;
+    const recruiter = job?.recruiters as any;
+
+    const { subject: emailSubject, html: emailHtml } = getEmailTemplate({
+      candidateName: candidate.name,
+      newStage,
+      vacancyTitle: job?.title ?? "la vacante",
+      companyName: recruiter?.company_name ?? "nuestro equipo",
+      recruiterName: recruiter?.full_name ?? "Reclutador",
+      scheduledAt: interviewRecord?.scheduled_at ?? scheduledAt,
+      meetingLink: interviewRecord?.meeting_link ?? meetingLink,
+    });
+
     // 7. Respuesta exitosa con datos para que n8n continúe el flujo (envío de emails)
     return NextResponse.json(
       {
@@ -159,9 +173,10 @@ export async function POST(req: NextRequest) {
         scheduledAt: interviewRecord?.scheduled_at ?? null,
         meetingLink: interviewRecord?.meeting_link ?? null,
         // Datos para el template del email
-        jobTitle: (candidate.jobs as any)?.title ?? "la vacante",
-        recruiterName:
-          (candidate.jobs as any)?.recruiters?.full_name ?? "el equipo de talento",
+        jobTitle: job?.title ?? "la vacante",
+        recruiterName: recruiter?.full_name ?? "el equipo de talento",
+        emailSubject,
+        emailHtml,
       },
       { status: 200 }
     );

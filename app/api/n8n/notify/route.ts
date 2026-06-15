@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getEmailTemplate } from "@/lib/email-templates";
 
 /**
  * POST /api/n8n/notify
@@ -9,7 +10,15 @@ import { NextRequest, NextResponse } from "next/server";
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { newStage } = body;
+    const { 
+      newStage,
+      candidateName,
+      vacancyTitle,
+      companyName,
+      recruiterName,
+      scheduledAt,
+      meetingLink
+    } = body;
 
     if (!newStage) {
       return NextResponse.json(
@@ -17,6 +26,23 @@ export async function POST(req: NextRequest) {
         { status: 400 }
       );
     }
+
+    // Generar emailHtml y emailSubject con la plantilla correspondiente
+    const { subject: emailSubject, html: emailHtml } = getEmailTemplate({
+      candidateName: candidateName || "Candidato",
+      newStage,
+      vacancyTitle: vacancyTitle || "la vacante",
+      companyName: companyName || "nuestro equipo",
+      recruiterName: recruiterName || "Reclutador",
+      scheduledAt,
+      meetingLink,
+    });
+
+    const n8nPayload = {
+      ...body,
+      emailSubject,
+      emailHtml,
+    };
 
     // Determinar la URL del webhook de n8n correcta
     const webhookUrl = newStage === "Entrevista"
@@ -42,7 +68,7 @@ export async function POST(req: NextRequest) {
           ? { Authorization: `Bearer ${process.env.N8N_WEBHOOK_SECRET}` }
           : {}),
       },
-      body: JSON.stringify(body),
+      body: JSON.stringify(n8nPayload),
     });
 
     if (!response.ok) {

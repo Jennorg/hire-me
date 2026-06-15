@@ -149,7 +149,11 @@ export async function POST(req: NextRequest) {
       autoAdvance: suggestedNextStep !== "review" && payload.riskLevel !== "High",
       // Metadata
       evaluatedAt: new Date().toISOString(),
-      appUrl: process.env.NEXT_PUBLIC_APP_URL,
+      appUrl: (() => {
+        const host = req.headers.get("host") || "localhost:3000";
+        const protocol = host.includes("localhost") || host.includes("127.0.0.1") ? "http" : "https";
+        return `${protocol}://${host}`;
+      })(),
     };
 
     // 4. Enviar a n8n (fire-and-forget con timeout)

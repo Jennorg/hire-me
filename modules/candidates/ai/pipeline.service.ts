@@ -15,8 +15,9 @@ async function triggerLocalEvaluation(payload: {
   riskLevel: string;
   score: number;
   matchThreshold?: number;
-}) {
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+}, appUrlOverride?: string) {
+  const defaultAppUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+  const appUrl = appUrlOverride || defaultAppUrl;
   const targetUrl = `${appUrl}/api/n8n/webhook/ai-evaluation`;
 
   try {
@@ -57,7 +58,8 @@ export const cvPipelineService = {
     fileName: string,
     jobId?: string,
     customName?: string,
-    customEmail?: string
+    customEmail?: string,
+    appUrl?: string
   ): Promise<Candidate> {
     try {
       let finalJobId = jobId;
@@ -284,7 +286,7 @@ export const cvPipelineService = {
         riskLevel: analysis.riskLevel,
         score: finalCandidate.score ?? 0,
         matchThreshold: 75, // Umbral por defecto; en el futuro vendrá del reclutador
-      }).catch(err => console.warn('[Pipeline] Error disparando evaluación local:', err));
+      }, appUrl).catch(err => console.warn('[Pipeline] Error disparando evaluación local:', err));
 
       return finalCandidate;
     } catch (error) {
@@ -297,7 +299,7 @@ export const cvPipelineService = {
    * Re-evaluates a candidate's CV text when they apply to a different job.
    * Recalculates match metrics and updates scores and insights contextually.
    */
-  async reEvaluate(candidateId: string, jobId: string): Promise<Candidate> {
+  async reEvaluate(candidateId: string, jobId: string, appUrl?: string): Promise<Candidate> {
     try {
       console.log(`[Pipeline] Re-evaluating candidate ${candidateId} for job ${jobId}`);
       
@@ -446,7 +448,7 @@ export const cvPipelineService = {
         riskLevel: analysis.riskLevel,
         score: finalCandidate.score ?? 0,
         matchThreshold: 75,
-      }).catch(err => console.warn('[Pipeline] Error triggering local evaluation on re-evaluation:', err));
+      }, appUrl).catch(err => console.warn('[Pipeline] Error triggering local evaluation on re-evaluation:', err));
 
       return finalCandidate;
     } catch (error) {
@@ -479,7 +481,8 @@ export const cvPipelineService = {
         experience_match: number;
       };
       rawText: string;
-    }
+    },
+    appUrl?: string
   ): Promise<Candidate> {
     try {
       console.log(`[Pipeline] Registering candidate ${name} for job ${jobId} using pre-calculated analysis.`);
@@ -609,7 +612,7 @@ export const cvPipelineService = {
         riskLevel: analysis.riskLevel,
         score: finalCandidate.score ?? 0,
         matchThreshold: 75,
-      }).catch(err => console.warn('[Pipeline] Error triggering local evaluation:', err));
+      }, appUrl).catch(err => console.warn('[Pipeline] Error triggering local evaluation:', err));
 
       return finalCandidate;
     } catch (error) {
