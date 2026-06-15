@@ -44,11 +44,14 @@ export const jobService = {
 
   async update(id: string, job: Partial<Job>) {
     const { data: { user } } = await supabase.auth.getUser();
+    
+    // Eliminar campos que no pertenecen a la tabla 'jobs' en DB
+    const { candidates, ...jobPayload } = job as any;
 
     const { data, error } = await supabase
       .from("jobs")
       .update({
-        ...job,
+        ...jobPayload,
         updated_at: new Date().toISOString(),
         updated_by: user?.id
       })
