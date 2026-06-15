@@ -15,8 +15,11 @@ export const embeddingService = {
       // Let's chunk or slice to protect against excessively large files.
       const slicedText = text.slice(0, 35000);
 
-      const model = genAI.getGenerativeModel({ model: "text-embedding-004" });
-      const result = await model.embedContent(slicedText);
+      const model = genAI.getGenerativeModel({ model: "gemini-embedding-2" });
+      const result = await model.embedContent({
+        content: { role: "user", parts: [{ text: slicedText }] },
+        outputDimensionality: 768
+      } as any);
       
       if (!result.embedding || !result.embedding.values) {
         throw new Error("Failed to retrieve embedding values from Gemini.");
