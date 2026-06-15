@@ -210,29 +210,29 @@ export default function UnifiedCandidateRegistration({ onSuccess }: UnifiedCandi
       return;
     }
 
-    // Update row state to parsing / recheck
-    setRows(prev => prev.map(r => r.id === row.id ? {
-      ...r,
-      jobId: newJobId,
-      status: 'parsing',
-      progress: 20
-    } : r));
-
-    // Simulate progress during recheck
-    let currentProgress = 20;
-    const progressInterval = setInterval(() => {
-      if (currentProgress < 90) {
-        currentProgress += Math.floor(Math.random() * 8) + 4;
-        setRows(prev => prev.map(r => 
-          r.id === row.id && r.status === 'parsing'
-            ? { ...r, progress: Math.min(currentProgress, 90) } 
-            : r
-        ));
-      }
-    }, 500);
+    updateRowField(row.id, 'jobId', newJobId);
 
     if (row.dbId) {
       // Already registered: trigger re-evaluation
+      setRows(prev => prev.map(r => r.id === row.id ? {
+        ...r,
+        status: 'parsing',
+        progress: 20
+      } : r));
+
+      // Simulate progress during recheck
+      let currentProgress = 20;
+      const progressInterval = setInterval(() => {
+        if (currentProgress < 90) {
+          currentProgress += Math.floor(Math.random() * 8) + 4;
+          setRows(prev => prev.map(r => 
+            r.id === row.id && r.status === 'parsing'
+              ? { ...r, progress: Math.min(currentProgress, 90) } 
+              : r
+          ));
+        }
+      }, 500);
+
       try {
         const response = await fetch('/api/candidates/re-evaluate', {
           method: 'POST',
@@ -288,69 +288,6 @@ export default function UnifiedCandidateRegistration({ onSuccess }: UnifiedCandi
           variant: "destructive"
         });
       }
-    } else {
-      // NOT registered in DB yet: Run in-memory analysis only!
-      try {
-        const response = await fetch('/api/candidates/analyze', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            rawText: row.rawText || '',
-            jobId: newJobId,
-          }),
-        });
-
-        clearInterval(progressInterval);
-
-        if (!response.ok) {
-          const errData = await response.json();
-          throw new Error(errData.error || "Error al analizar el CV");
-        }
-
-        const analysis = await response.json();
-        
-        // Calculate average score
-        const avgScore = Math.round(
-          Object.values(analysis.scores).reduce((sum: number, val: any) => sum + Number(val), 0) /
-            Object.keys(analysis.scores).length
-        );
-
-        setRows(prev => prev.map(r => r.id === row.id ? {
-          ...r,
-          status: 'completed',
-          progress: 100,
-          analysis: analysis, // Store pre-calculated analysis in memory
-          result: {
-            summary: analysis.summary || "CV analizado correctamente.",
-            classification: analysis.classification || "Senior",
-            riskLevel: analysis.riskLevel || "Low",
-            score: avgScore,
-          }
-        } : r));
-
-        toast({
-          title: "CV Analizado",
-          description: `Se calculó el score de encaje para ${row.name} en memoria.`,
-        });
-
-      } catch (err: any) {
-        clearInterval(progressInterval);
-        console.error("Error analyzing candidate in-memory:", err);
-        setRows(prev => prev.map(r => r.id === row.id ? {
-          ...r,
-          status: 'error',
-          progress: 0,
-          errorMsg: err.message || "Error al analizar el CV."
-        } : r));
-
-        toast({
-          title: "Error de análisis",
-          description: `No se pudo evaluar el CV: ${err.message || ""}`,
-          variant: "destructive"
-        });
-      }
     }
   };
 
@@ -368,7 +305,7 @@ export default function UnifiedCandidateRegistration({ onSuccess }: UnifiedCandi
       return;
     }
 
-    const rowsToRegister = unsavedRows.filter(r => r.jobId && r.status === 'completed');
+    const rowsToRegister = unsavedRows.filter(r => r.jobId && r.status !== 'completed' && r.status !== 'uploading');
 
     if (rowsToRegister.length === 0) {
       if (onSuccess) onSuccess();
@@ -380,7 +317,7 @@ export default function UnifiedCandidateRegistration({ onSuccess }: UnifiedCandi
 
     try {
       await Promise.all(rowsToRegister.map(async (row) => {
-        if (!row.file || !row.analysis) return;
+        if (!row.file) return;
 
         let currentProgress = 15;
         const progressInterval = setInterval(() => {
@@ -400,7 +337,6 @@ export default function UnifiedCandidateRegistration({ onSuccess }: UnifiedCandi
           formData.append('jobId', row.jobId);
           formData.append('name', row.name);
           formData.append('email', row.email);
-          formData.append('analysis', JSON.stringify(row.analysis));
 
           const response = await fetch('/api/candidates/upload', {
             method: 'POST',
@@ -415,12 +351,19 @@ export default function UnifiedCandidateRegistration({ onSuccess }: UnifiedCandi
           }
 
           const candidate = await response.json();
+          const insights = candidate.ai_insights?.[0] || {};
           
           setRows(prev => prev.map(r => r.id === row.id ? {
             ...r,
             dbId: candidate.id,
             status: 'completed',
             progress: 100,
+            result: {
+              summary: insights.summary || "CV registrado exitosamente.",
+              classification: insights.classification || "Junior",
+              riskLevel: insights.risk_level || "Low",
+              score: candidate.score || 0,
+            }
           } : r));
 
         } catch (err: any) {
@@ -452,101 +395,6 @@ export default function UnifiedCandidateRegistration({ onSuccess }: UnifiedCandi
     }
   };
 
-  const processRow = async (row: RegistrationRow) => {
-    if (!row.jobId) return;
-
-    // Set row state to uploading
-    updateRowField(row.id, 'status', 'uploading');
-    updateRowField(row.id, 'progress', 15);
-
-    let currentProgress = 15;
-    const progressInterval = setInterval(() => {
-      if (currentProgress < 85) {
-        currentProgress += Math.floor(Math.random() * 10) + 5;
-        updateRowField(row.id, 'progress', Math.min(currentProgress, 85));
-      }
-    }, 450);
-
-    try {
-      if (row.file) {
-        // Retry PDF flow: use candidates upload API with selected jobId
-        const formData = new FormData();
-        formData.append('file', row.file);
-        formData.append('jobId', row.jobId);
-        formData.append('name', row.name);
-        formData.append('email', row.email);
-
-        const response = await fetch('/api/candidates/upload', {
-          method: 'POST',
-          body: formData,
-        });
-
-        clearInterval(progressInterval);
-
-        if (!response.ok) {
-          const errData = await response.json();
-          throw new Error(errData.error || "Error al procesar el CV");
-        }
-
-        const candidate = await response.json();
-        const insights = candidate.ai_insights?.[0] || {};
-
-        setRows(prev => prev.map(r => r.id === row.id ? {
-          ...r,
-          dbId: candidate.id,
-          status: 'completed',
-          progress: 100,
-          name: candidate.name,
-          email: candidate.email || r.email,
-          result: {
-            summary: insights.summary || "CV analizado correctamente.",
-            classification: insights.classification || "Senior",
-            riskLevel: insights.risk_level || "Low",
-            score: candidate.score || 0,
-          }
-        } : r));
-      }
-    } catch (err: any) {
-      clearInterval(progressInterval);
-      console.error(`Error processing row ${row.id}:`, err);
-      setRows(prev => prev.map(r => r.id === row.id ? {
-        ...r,
-        status: 'error',
-        progress: 0,
-        errorMsg: err.message || "Error al persistir en base de datos."
-      } : r));
-    }
-  };
-
-  const processAllPending = async () => {
-    const pendingRows = rows.filter(r => r.status === 'idle' || r.status === 'error');
-    const missingJobIds = pendingRows.filter(r => !r.jobId);
-
-    if (missingJobIds.length > 0) {
-      toast({
-        title: "Vacante requerida",
-        description: "Por favor, selecciona una vacante para todos los candidatos antes de procesar.",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    if (pendingRows.length === 0) return;
-
-    // Process all in parallel (or sequential, but parallel is faster)
-    await Promise.all(pendingRows.map(row => processRow(row)));
-
-    toast({
-      title: "Registro finalizado",
-      description: "Se han procesado los candidatos de la lista.",
-    });
-
-    if (onSuccess) {
-      onSuccess();
-    }
-  };
-
-  const hasPending = rows.some(r => r.status === 'idle' || r.status === 'error');
   const hasRows = rows.length > 0;
 
   return (
@@ -736,16 +584,7 @@ export default function UnifiedCandidateRegistration({ onSuccess }: UnifiedCandi
                 >
                   Limpiar Lista
                 </Button>
-                {hasPending && (
-                  <Button 
-                    variant="secondary"
-                    size="sm" 
-                    onClick={processAllPending}
-                    className="text-xs"
-                  >
-                    Reintentar Fallidos
-                  </Button>
-                )}
+
                 <Button 
                   size="sm" 
                   onClick={handleFinalize}

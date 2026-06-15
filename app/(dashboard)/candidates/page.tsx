@@ -93,20 +93,77 @@ export default function CandidatesPage() {
     refresh();
   };
 
-  const handleApprove = async (id: string, status: CandidateStatus) => {
+  const [schedulingCandidateId, setSchedulingCandidateId] = useState<string | null>(null);
+  const [showScheduleModal, setShowScheduleModal] = useState(false);
+  const [schedulingMethod, setSchedulingMethod] = useState<"auto" | "manual">("auto");
+  const [scheduledAt, setScheduledAt] = useState("");
+  const [meetingLink, setMeetingLink] = useState("");
+  const [isSubmittingSchedule, setIsSubmittingSchedule] = useState(false);
+
+  const handleMoveCandidate = async (id: string, status: CandidateStatus) => {
+    if (status === "Entrevista") {
+      setSchedulingCandidateId(id);
+      setSchedulingMethod("auto");
+      setScheduledAt("");
+      setMeetingLink("");
+      setShowScheduleModal(true);
+    } else {
+      try {
+        await updateCandidateStatus(id, status);
+        toast({
+          title: "Estado actualizado",
+          description: `El candidato ha sido movido a la etapa de ${status}.`,
+        });
+      } catch (err) {
+        toast({
+          title: "Error",
+          description: "No se pudo actualizar el estado del candidato.",
+          variant: "destructive",
+        });
+      }
+    }
+  };
+
+  const confirmScheduling = async () => {
+    if (!schedulingCandidateId) return;
+    setIsSubmittingSchedule(true);
     try {
-      await updateCandidateStatus(id, status);
-      toast({
-        title: "Candidato aprobado",
-        description: `El candidato ha sido movido a la etapa de ${status}.`,
-      });
+      if (schedulingMethod === "manual") {
+        if (!scheduledAt) {
+          toast({
+            title: "Fecha requerida",
+            description: "Por favor selecciona una fecha y hora para la entrevista.",
+            variant: "destructive",
+          });
+          setIsSubmittingSchedule(false);
+          return;
+        }
+        await updateCandidateStatus(
+          schedulingCandidateId,
+          "Entrevista",
+          new Date(scheduledAt).toISOString(),
+          meetingLink || null
+        );
+      } else {
+        await updateCandidateStatus(schedulingCandidateId, "Entrevista");
+      }
+      setShowScheduleModal(false);
+      setSchedulingCandidateId(null);
+      setScheduledAt("");
+      setMeetingLink("");
     } catch (err) {
       toast({
-        title: "Error",
-        description: "No se pudo actualizar el estado del candidato.",
+        title: "Error al agendar",
+        description: "Ocurrió un problema al agendar la entrevista.",
         variant: "destructive",
       });
+    } finally {
+      setIsSubmittingSchedule(false);
     }
+  };
+
+  const handleApprove = async (id: string, status: CandidateStatus) => {
+    await handleMoveCandidate(id, status);
   };
 
   const handleReject = async (id: string) => {
@@ -311,12 +368,123 @@ export default function CandidatesPage() {
         ) : (
           <CandidateKanban 
             candidates={filteredCandidates} 
-            onMoveCandidate={updateCandidateStatus}
+            onMoveCandidate={handleMoveCandidate}
             onViewProfile={handleViewProfile}
             onEditCandidate={handleEdit}
           />
         )}
       </StateHandler>
+
+      <Dialog open={showScheduleModal} onOpenChange={(open) => {
+        setShowScheduleModal(open);
+        if (!open) {
+          setSchedulingCandidateId(null);
+          setScheduledAt("");
+          setMeetingLink("");
+        }
+      }}>
+        <DialogContent className="max-w-md rounded-2xl p-6 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 shadow-xl">
+          <DialogHeader className="space-y-1">
+            <DialogTitle className="text-xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50">
+              Programar Entrevista
+            </DialogTitle>
+            <p className="text-xs text-muted-foreground">
+              Define cómo deseas coordinar la agenda del candidato.
+            </p>
+          </DialogHeader>
+
+          <div className="space-y-4 pt-4">
+            <div className="space-y-2">
+              <label className="text-xs font-bold uppercase tracking-wider text-zinc-400">Método de Agendamiento</label>
+              <div className="grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={() => setSchedulingMethod("auto")}
+                  className={cn(
+                    "p-3 rounded-xl border text-left flex flex-col gap-1 transition-all text-xs font-semibold",
+                    schedulingMethod === "auto"
+                      ? "border-primary bg-primary/5 ring-1 ring-primary text-primary"
+                      : "border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:bg-zinc-50 dark:hover:bg-zinc-950"
+                  )}
+                >
+                  <span>🤖 Autoprogramación</span>
+                  <span className="text-[10px] font-normal text-muted-foreground mt-1">
+                    El candidato elige su horario (Google Calendar).
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSchedulingMethod("manual")}
+                  className={cn(
+                    "p-3 rounded-xl border text-left flex flex-col gap-1 transition-all text-xs font-semibold",
+                    schedulingMethod === "manual"
+                      ? "border-primary bg-primary/5 ring-1 ring-primary text-primary"
+                      : "border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:bg-zinc-50 dark:hover:bg-zinc-950"
+                  )}
+                >
+                  <span>✍️ Agendar manualmente</span>
+                  <span className="text-[10px] font-normal text-muted-foreground mt-1">
+                    Ingresar fecha/hora y enlace de reunión específicos ahora.
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            {schedulingMethod === "manual" && (
+              <div className="space-y-3 pt-2 animate-in fade-in slide-in-from-top-1 duration-200">
+                <div className="space-y-1.5">
+                  <label htmlFor="scheduledAt" className="text-xs font-bold uppercase tracking-wider text-zinc-400">Fecha y Hora</label>
+                  <Input
+                    id="scheduledAt"
+                    type="datetime-local"
+                    value={scheduledAt}
+                    onChange={(e) => setScheduledAt(e.target.value)}
+                    className="h-10 rounded-xl border-zinc-200 dark:border-zinc-800"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label htmlFor="meetingLink" className="text-xs font-bold uppercase tracking-wider text-zinc-400">Enlace de Reunión (Opcional)</label>
+                  <Input
+                    id="meetingLink"
+                    type="url"
+                    placeholder="https://meet.google.com/abc-defg-hij"
+                    value={meetingLink}
+                    onChange={(e) => setMeetingLink(e.target.value)}
+                    className="h-10 rounded-xl border-zinc-200 dark:border-zinc-800"
+                  />
+                </div>
+              </div>
+            )}
+
+            {schedulingMethod === "auto" && (
+              <div className="p-3.5 bg-zinc-50 dark:bg-zinc-950 border border-zinc-200/50 dark:border-zinc-800/50 rounded-xl text-[11px] leading-relaxed text-muted-foreground">
+                Se enviará automáticamente un correo electrónico al candidato invitándole a seleccionar un horario libre a través de la disponibilidad de tu calendario sincronizado.
+              </div>
+            )}
+
+            <div className="flex justify-end gap-2 pt-4 border-t dark:border-zinc-800">
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setShowScheduleModal(false);
+                  setSchedulingCandidateId(null);
+                }}
+                disabled={isSubmittingSchedule}
+                className="h-9 rounded-xl border-zinc-200 dark:border-zinc-800 text-xs"
+              >
+                Cancelar
+              </Button>
+              <Button
+                onClick={confirmScheduling}
+                disabled={isSubmittingSchedule}
+                className="h-9 rounded-xl bg-primary hover:bg-primary/95 text-xs shadow-sm"
+              >
+                Confirmar y Mover
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

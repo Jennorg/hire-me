@@ -8,7 +8,9 @@ import { Candidate, CandidateStatus } from "../types";
 // ----------------------------------------------------------------
 async function triggerWorkflow(
   candidate: any,
-  newStage: CandidateStatus
+  newStage: CandidateStatus,
+  scheduledAt?: string | null,
+  meetingLink?: string | null
 ): Promise<void> {
   // Ya no usamos directamente URL de n8n, usamos proxy
   const proxyEndpoint = "/api/n8n/notify";
@@ -31,6 +33,8 @@ async function triggerWorkflow(
         recruiterEmail: recruiter?.email ?? "",
         recruiterName: recruiter?.full_name ?? "Reclutador",
         appUrl: window.location.origin,
+        scheduledAt,
+        meetingLink,
       }),
     });
   } catch (err) {
@@ -85,7 +89,12 @@ export const candidateService = {
    * la limpia automáticamente al resolver (aprobar o rechazar).
    * Luego dispara el Flujo 2 o 3 de n8n según la etapa.
    */
-  async updateStatus(id: string, status: CandidateStatus) {
+  async updateStatus(
+    id: string, 
+    status: CandidateStatus, 
+    scheduledAt?: string | null, 
+    meetingLink?: string | null
+  ) {
     // 1. Leer el candidato con sus relaciones para el webhook
     const { data: current, error: fetchError } = await supabase
       .from("candidates")
@@ -93,7 +102,7 @@ export const candidateService = {
         *,
         jobs:job_id (
           title,
-          recruiters:recruiter_id (email, full_name, company_name)
+          recruiters:recruiter_id (id, email, full_name, company_name)
         )
       `)
       .eq("id", id)
@@ -123,9 +132,29 @@ export const candidateService = {
 
     if (error) throw error;
 
-    // 3. Disparar flujo de n8n (Flujo 2 o 3)
+    // 3. Crear registro de entrevista si es la etapa de Entrevista y se proporcionaron los datos
+    if (status === "Entrevista" && scheduledAt) {
+      const job = current.jobs as any;
+      const recruiter = job?.recruiters as any;
+
+      const { error: interviewError } = await supabase
+        .from("interviews")
+        .insert({
+          candidate_id: id,
+          recruiter_id: recruiter?.id || null,
+          scheduled_at: scheduledAt,
+          meeting_link: meetingLink || null,
+          status: "scheduled",
+        });
+
+      if (interviewError) {
+        console.error("[candidateService] Error al crear entrevista:", interviewError);
+      }
+    }
+
+    // 4. Disparar flujo de n8n (Flujo 2 o 3)
     console.log(`[candidateService] Disparando flujo n8n para candidato ${id} a estado ${status}`);
-    triggerWorkflow(current, status);
+    triggerWorkflow(current, status, scheduledAt, meetingLink);
 
     return data as Candidate;
   },

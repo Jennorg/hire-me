@@ -28,13 +28,18 @@ export function useCandidates() {
     }
   }, [toast]);
 
-  const updateCandidateStatus = async (id: string, status: CandidateStatus) => {
+  const updateCandidateStatus = async (
+    id: string, 
+    status: CandidateStatus,
+    scheduledAt?: string | null,
+    meetingLink?: string | null
+  ) => {
     try {
       // Optimistic update
       const previousCandidates = [...candidates];
       setCandidates(prev => prev.map(c => c.id === id ? { ...c, status } : c));
 
-      await candidateService.updateStatus(id, status);
+      await candidateService.updateStatus(id, status, scheduledAt, meetingLink);
       
       toast({
         title: "Estado actualizado",

@@ -40,6 +40,11 @@ export async function POST(req: NextRequest) {
     const arrayBuffer = await file.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
 
+    // Obtener la URL de la app dinámicamente a partir de la cabecera host
+    const host = req.headers.get("host") || "localhost:3000";
+    const protocol = host.includes("localhost") || host.includes("127.0.0.1") ? "http" : "https";
+    const appUrl = `${protocol}://${host}`;
+
     // Run pipeline or direct registration
     let candidate;
     if (analysisStr) {
@@ -56,7 +61,8 @@ export async function POST(req: NextRequest) {
         jobId,
         name || "",
         email || "",
-        analysisObj
+        analysisObj,
+        appUrl
       );
     } else {
       candidate = await cvPipelineService.processCv(
@@ -64,7 +70,8 @@ export async function POST(req: NextRequest) {
         file.name,
         jobId || undefined,
         name || undefined,
-        email || undefined
+        email || undefined,
+        appUrl
       );
     }
 

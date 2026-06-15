@@ -21,7 +21,12 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const candidate = await cvPipelineService.reEvaluate(candidateId, jobId);
+    // Obtener la URL de la app dinámicamente a partir de la cabecera host
+    const host = req.headers.get("host") || "localhost:3000";
+    const protocol = host.includes("localhost") || host.includes("127.0.0.1") ? "http" : "https";
+    const appUrl = `${protocol}://${host}`;
+
+    const candidate = await cvPipelineService.reEvaluate(candidateId, jobId, appUrl);
 
     return NextResponse.json(candidate, { status: 200 });
   } catch (error: any) {
