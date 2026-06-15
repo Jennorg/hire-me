@@ -22,6 +22,11 @@ import { useJobs } from '@/modules/jobs/hooks/useJobs';
 import { supabase } from '@/lib/supabase/client';
 
 export default function MetricsPage() {
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
   const { candidates, isLoading: isLoadingCandidates, error: candidatesError, refresh: refreshCandidates } = useCandidates();
   const { jobs, isLoading: isLoadingJobs, error: jobsError, refresh: refreshJobs } = useJobs();
   const [interviews, setInterviews] = useState<any[]>([]);
@@ -91,40 +96,55 @@ export default function MetricsPage() {
   ).length;
 
   // 2. Compute Job Metrics
-  const jobMetrics = jobs.map(job => {
-    const jobCandidates = candidates.filter((c: any) => c.job_id === job.id);
-    const sourcingCount = jobCandidates.filter(c => c.status === 'Nuevo' || c.status === 'Revisión').length;
-    const interviewCount = jobCandidates.filter(c => c.status === 'Entrevista').length;
-    const testCount = jobCandidates.filter(c => c.status === 'Prueba Técnica').length;
-    const offerCount = jobCandidates.filter(c => c.status === 'Ofertado' || c.status === 'Contratado').length;
+  const [jobMetrics, setJobMetrics] = useState<any[]>([]);
 
-    const totalCandidates = jobCandidates.length;
-    const hiredOrOffered = jobCandidates.filter(c => c.status === 'Contratado' || c.status === 'Ofertado').length;
-    const conversionPercent = totalCandidates > 0 ? Math.round((hiredOrOffered / totalCandidates) * 100) : 0;
+  useEffect(() => {
+    async function fetchJobMetrics() {
+      const metrics = await Promise.all(jobs.map(async (job) => {
+        const jobCandidates = candidates.filter((c: any) => c.job_id === job.id);
+        const sourcingCount = jobCandidates.filter(c => c.status === 'Nuevo' || c.status === 'Revisión').length;
+        const interviewCount = jobCandidates.filter(c => c.status === 'Entrevista').length;
+        const testCount = jobCandidates.filter(c => c.status === 'Prueba Técnica').length;
+        const offerCount = jobCandidates.filter(c => c.status === 'Ofertado' || c.status === 'Contratado').length;
 
-    const owner = recruiters.find(r => r.id === job.recruiter_id)?.full_name || "Reclutador";
+        const totalCandidates = jobCandidates.length;
+        const hiredOrOffered = jobCandidates.filter(c => c.status === 'Contratado' || c.status === 'Ofertado').length;
+        const conversionPercent = totalCandidates > 0 ? Math.round((hiredOrOffered / totalCandidates) * 100) : 0;
 
-    let jobStatus: "Activa" | "Pausada" | "Borrador" = "Activa";
-    if (job.status === "Pausada") jobStatus = "Pausada";
-    if (job.status === "Borrador" || job.status === "Cerrada") jobStatus = "Borrador";
+        const owner = recruiters.find(r => r.id === job.recruiter_id)?.full_name || "Reclutador";
 
-    return {
-      id: job.id || '',
-      title: job.title,
-      team: job.location || "Remoto",
-      owner,
-      totalCandidates,
-      stages: [
-        { name: "Sourcing", count: sourcingCount, color: "bg-blue-500" },
-        { name: "Entrevista", count: interviewCount, color: "bg-purple-500" },
-        { name: "Prueba", count: testCount, color: "bg-orange-500" },
-        { name: "Oferta", count: offerCount, color: "bg-green-500" },
-      ],
-      timeToHire: totalCandidates > 5 ? "15 días" : "21 días",
-      conversionRate: `${conversionPercent}%`,
-      status: jobStatus
-    };
-  });
+        // Fetch dynamic time to hire
+        const { data: timeToHireData } = await supabase
+          .rpc('get_job_average_time_to_hire', { job_id_param: job.id });
+        
+        const avgDays = timeToHireData && timeToHireData.length > 0 ? timeToHireData[0].avg_days : null;
+
+        let jobStatus: "Activa" | "Pausada" | "Borrador" = "Activa";
+        if (job.status === "Pausada") jobStatus = "Pausada";
+        if (job.status === "Borrador" || job.status === "Cerrada") jobStatus = "Borrador";
+
+        return {
+          id: job.id || '',
+          title: job.title,
+          team: job.location || "Remoto",
+          owner,
+          totalCandidates,
+          stages: [
+            { name: "Sourcing", count: sourcingCount, color: "bg-blue-500" },
+            { name: "Entrevista", count: interviewCount, color: "bg-purple-500" },
+            { name: "Prueba", count: testCount, color: "bg-orange-500" },
+            { name: "Oferta", count: offerCount, color: "bg-green-500" },
+          ],
+          timeToHire: avgDays ? `${avgDays} días` : "N/A",
+          conversionRate: `${conversionPercent}%`,
+          status: jobStatus
+        };
+      }));
+      setJobMetrics(metrics);
+    }
+    
+    if (jobs.length > 0) fetchJobMetrics();
+  }, [jobs, candidates, recruiters]);
 
   // 3. Recent Activity Formatting
   const formatTime = (isoString: string) => {
@@ -247,10 +267,10 @@ export default function MetricsPage() {
             variant="outline" 
             size="icon" 
             onClick={handleRefresh} 
-            disabled={isLoading}
+            disabled={mounted ? isLoading : false}
             className="h-8 w-8 border-zinc-200 dark:border-zinc-800"
           >
-            <RefreshCcw className={cn("w-4 h-4", isLoading && "animate-spin")} />
+            <RefreshCcw className={cn("w-4 h-4", (mounted && isLoading) && "animate-spin")} />
           </Button>
 
           <Button variant="outline" size="sm" className="font-bold h-8 border-zinc-200 dark:border-zinc-800">
@@ -301,7 +321,7 @@ export default function MetricsPage() {
 
                       <div className="flex items-center gap-4">
                         <div className="flex-1 h-2 bg-zinc-100 dark:bg-zinc-800 rounded-full overflow-hidden flex">
-                          {job.stages.map((s, i) => (
+                          {job.stages.map((s: { name: string; count: number; color: string }, i: number) => (
                             <div 
                               key={i} 
                               className={cn("h-full", s.color)} 

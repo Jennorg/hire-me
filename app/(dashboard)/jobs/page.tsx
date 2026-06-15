@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { StateHandler } from "@/components/shared/StateHandler";
 import { Plus, Briefcase, MapPin, Users, MoreVertical, Edit, Trash2, RefreshCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -24,6 +24,11 @@ import { Job } from "@/modules/jobs/types";
 import { cn } from "@/lib/utils";
 
 export default function JobsPage() {
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingJob, setEditingJob] = useState<Job | null>(null);
   const { jobs, isLoading, error, deleteJob, refresh } = useJobs();
@@ -56,10 +61,10 @@ export default function JobsPage() {
             variant="outline" 
             size="icon" 
             onClick={refresh} 
-            disabled={isLoading}
+            disabled={mounted ? isLoading : false}
             className="h-9 w-9 border-zinc-200 dark:border-zinc-800"
           >
-            <RefreshCcw className={cn("w-4 h-4", isLoading && "animate-spin")} />
+            <RefreshCcw className={cn("w-4 h-4", (mounted && isLoading) && "animate-spin")} />
           </Button>
           <Button onClick={handleNew} className="gap-2 shadow-sm">
             <Plus className="w-4 h-4" />
