@@ -1,0 +1,218 @@
+%PDF-1.3
+%éëñ¿
+1 0 obj
+<<
+/Count 1
+/Kids [3 0 R]
+/MediaBox [0 0 595.28 841.89]
+/Type /Pages
+>>
+endobj
+2 0 obj
+<<
+/OpenAction [3 0 R /FitH null]
+/PageLayout /OneColumn
+/Pages 1 0 R
+/Type /Catalog
+>>
+endobj
+3 0 obj
+<<
+/Contents 4 0 R
+/Parent 1 0 R
+/Resources 9 0 R
+/Type /Page
+>>
+endobj
+4 0 obj
+<<
+/Length 5611
+>>
+stream
+2 J
+0.57 w
+BT /F1 18.00 Tf ET
+BT 210.89 785.47 Td (CARLOS MENDOZA) Tj ET
+BT /F2 10.00 Tf ET
+BT 208.62 772.28 Td (DevOps Engineer / Site Reliability Engineer) Tj ET
+BT 79.46 758.10 Td (carlos.mendoza@email.com  |  +1 \(555\) 0199  |  linkedin.com/in/carlos-mendoza  |  github.com/carlosdevops) Tj ET
+0.3137 0.3137 0.3137 RG
+0.85 w
+42.52 748.35 m 552.76 748.35 l S
+BT /F1 11.00 Tf ET
+BT 45.35 726.62 Td (EDUCATION) Tj ET
+0.4706 0.4706 0.4706 RG
+0.57 w
+42.52 722.83 m 552.76 722.83 l S
+BT /F1 10.00 Tf ET
+BT 45.35 704.24 Td (Universidad Politecnica) Tj ET
+BT /F3 10.00 Tf ET
+BT 328.82 704.24 Td (Madrid, Spain) Tj ET
+BT /F2 10.00 Tf ET
+BT 501.59 704.24 Td (2018 - 2022) Tj ET
+BT /F3 9.50 Tf ET
+BT 45.35 688.80 Td (Bachelor of Science in Computer Science) Tj ET
+BT /F2 10.00 Tf ET
+BT 47.86 673.06 Td (•) Tj ET
+BT 59.53 673.77 Td (Graduated with honors \(Top 5% of class\). Focus on Distributed Systems and Software Engineering.) Tj ET
+BT 47.86 657.47 Td (•) Tj ET
+BT 59.53 658.18 Td (Relevant Coursework: Cloud Computing, Databases, Cybersecurity, System Architecture.) Tj ET
+BT /F1 11.00 Tf ET
+BT 45.35 635.91 Td (PROFESSIONAL EXPERIENCE) Tj ET
+42.52 632.13 m 552.76 632.13 l S
+BT /F1 10.00 Tf ET
+BT 45.35 613.54 Td (CloudScale Solutions) Tj ET
+BT /F3 10.00 Tf ET
+BT 328.82 613.54 Td (Madrid, Spain \(Remote\)) Tj ET
+BT /F2 10.00 Tf ET
+BT 492.15 613.54 Td (2024 - Present) Tj ET
+BT /F4 9.50 Tf ET
+BT 45.35 598.10 Td (DevOps Engineer / Site Reliability Engineer \(SRE\)) Tj ET
+BT /F2 10.00 Tf ET
+BT 47.86 582.35 Td (•) Tj ET
+q BT 59.53 583.06 Td 0.512 Tw (Designed and automated enterprise CI/CD pipelines in GitLab CI and GitHub Actions, reducing deployment cycle times) Tj ET Q
+BT 59.53 570.31 Td (by 40% and cutting rollbacks by half.) Tj ET
+BT 47.86 554.01 Td (•) Tj ET
+q BT 59.53 554.72 Td 0.400 Tw (Provisioned, configured, and managed secure multi-region AWS cloud infrastructure \(EKS, RDS, VPC\) using Terraform) Tj ET Q
+BT 59.53 541.96 Td (\(IaC\), scaling to support 100k+ monthly active users.) Tj ET
+BT 47.86 525.66 Td (•) Tj ET
+q BT 59.53 526.37 Td 0.765 Tw (Orchestrated microservices using Kubernetes \(EKS\) and Helm, optimizing resource allocations to reduce overall cluster) Tj ET Q
+BT 59.53 513.61 Td (computing costs by 25%.) Tj ET
+BT 47.86 497.32 Td (•) Tj ET
+q BT 59.53 498.02 Td 0.687 Tw (Established comprehensive monitoring, logging, and alerting stacks using Prometheus, Grafana, and ELK, resulting in a) Tj ET Q
+BT 59.53 485.27 Td (50% reduction in MTTR \(Mean Time to Resolution\).) Tj ET
+BT /F1 10.00 Tf ET
+BT 45.35 463.30 Td (TechOps Global) Tj ET
+BT /F3 10.00 Tf ET
+BT 328.82 463.30 Td (Madrid, Spain) Tj ET
+BT /F2 10.00 Tf ET
+BT 501.59 463.30 Td (2022 - 2024) Tj ET
+BT /F4 9.50 Tf ET
+BT 45.35 447.86 Td (Junior Cloud Systems Engineer) Tj ET
+BT /F2 10.00 Tf ET
+BT 47.86 432.12 Td (•) Tj ET
+q BT 59.53 432.83 Td 1.065 Tw (Maintained and monitored containerized staging and production workloads on AWS ECS and Docker, ensuring 99.9%) Tj ET Q
+BT 59.53 420.07 Td (application availability.) Tj ET
+BT 47.86 403.77 Td (•) Tj ET
+q BT 59.53 404.48 Td 1.747 Tw (Wrote Python and Bash scripts to automate daily backup procedures, log rotation, and system health checks, saving) Tj ET Q
+BT 59.53 391.72 Td (approximately 10 engineering hours weekly.) Tj ET
+BT 47.86 375.43 Td (•) Tj ET
+q BT 59.53 376.13 Td 1.829 Tw (Collaborated with development teams to migrate legacy monolith systems into Docker containers, establishing clean) Tj ET Q
+BT 59.53 363.38 Td (development environments.) Tj ET
+BT 47.86 347.08 Td (•) Tj ET
+q BT 59.53 347.79 Td 1.684 Tw (Managed relational databases \(PostgreSQL\) and cache layers \(Redis\), implementing replication policies and database) Tj ET Q
+BT 59.53 335.03 Td (performance tuning.) Tj ET
+BT /F1 11.00 Tf ET
+BT 45.35 309.93 Td (TECHNICAL SKILLS) Tj ET
+42.52 306.14 m 552.76 306.14 l S
+BT /F1 10.00 Tf ET
+BT 45.35 287.55 Td (Cloud & Infrastructure:) Tj ET
+BT /F2 10.00 Tf ET
+BT 172.91 287.55 Td (Amazon Web Services \(AWS\), Azure, Terraform, Ansible, Infrastructure as Code \(IaC\)) Tj ET
+BT /F1 10.00 Tf ET
+BT 45.35 273.38 Td (Containers & Orchestration:) Tj ET
+BT /F2 10.00 Tf ET
+BT 172.91 273.38 Td (Docker, Kubernetes \(CKA\), Helm, Kubernetes Operator Framework) Tj ET
+BT /F1 10.00 Tf ET
+BT 45.35 259.20 Td (CI/CD & Automation:) Tj ET
+BT /F2 10.00 Tf ET
+BT 172.91 259.20 Td (GitLab CI, GitHub Actions, Jenkins, Bash Scripting, Python, Go) Tj ET
+BT /F1 10.00 Tf ET
+BT 45.35 245.03 Td (Observability & Database:) Tj ET
+BT /F2 10.00 Tf ET
+BT 172.91 245.03 Td (Prometheus, Grafana, ELK Stack, Datadog, PostgreSQL, Redis, MongoDB) Tj ET
+BT /F1 11.00 Tf ET
+BT 45.35 222.05 Td (CERTIFICATIONS & KEY PROJECTS) Tj ET
+42.52 218.27 m 552.76 218.27 l S
+BT /F1 10.00 Tf ET
+BT 45.35 199.68 Td (AWS Certified Solutions Architect - Professional) Tj ET
+BT /F3 10.00 Tf ET
+BT 328.82 199.68 Td (Credential ID: AWS-SAP-129) Tj ET
+BT /F2 10.00 Tf ET
+BT 529.92 199.68 Td (2024) Tj ET
+BT /F1 10.00 Tf ET
+BT 45.35 182.67 Td (Certified Kubernetes Administrator \(CKA\)) Tj ET
+BT /F3 10.00 Tf ET
+BT 328.82 182.67 Td (Credential ID: CNCF-CKA-883) Tj ET
+BT /F2 10.00 Tf ET
+BT 529.92 182.67 Td (2023) Tj ET
+BT /F1 10.00 Tf ET
+BT 45.35 162.83 Td (Personal Project: Automated Cloud-Native HomeLab) Tj ET
+BT /F2 10.00 Tf ET
+BT 47.86 148.65 Td (•) Tj ET
+q BT 59.53 149.36 Td 0.011 Tw (Built a local Kubernetes cluster utilizing K3s, automated fully via Terraform and Ansible, deploying hosting, local storage) Tj ET Q
+BT 59.53 136.61 Td (\(Longhorn\), and GitOps-based updates using ArgoCD.) Tj ET
+BT /F3 8.00 Tf ET
+BT 230.67 25.95 Td (Carlos Mendoza  |  DevOps CV  |  Page 1) Tj ET
+
+endstream
+endobj
+5 0 obj
+<<
+/BaseFont /Times-Bold
+/Encoding /WinAnsiEncoding
+/Subtype /Type1
+/Type /Font
+>>
+endobj
+6 0 obj
+<<
+/BaseFont /Times-Roman
+/Encoding /WinAnsiEncoding
+/Subtype /Type1
+/Type /Font
+>>
+endobj
+7 0 obj
+<<
+/BaseFont /Times-Italic
+/Encoding /WinAnsiEncoding
+/Subtype /Type1
+/Type /Font
+>>
+endobj
+8 0 obj
+<<
+/BaseFont /Times-BoldItalic
+/Encoding /WinAnsiEncoding
+/Subtype /Type1
+/Type /Font
+>>
+endobj
+9 0 obj
+<<
+/Font <</F1 5 0 R
+/F2 6 0 R
+/F3 7 0 R
+/F4 8 0 R>>
+/ProcSet [/PDF /Text /ImageB /ImageC /ImageI]
+>>
+endobj
+10 0 obj
+<<
+/CreationDate (D:20260615135230Z)
+>>
+endobj
+xref
+0 11
+0000000000 65535 f 
+0000000015 00000 n 
+0000000102 00000 n 
+0000000205 00000 n 
+0000000285 00000 n 
+0000005948 00000 n 
+0000006046 00000 n 
+0000006145 00000 n 
+0000006245 00000 n 
+0000006349 00000 n 
+0000006466 00000 n 
+trailer
+<<
+/Size 11
+/Root 2 0 R
+/Info 10 0 R
+/ID [<57E0581192A4A6F78025449FCD636F54><57E0581192A4A6F78025449FCD636F54>]
+>>
+startxref
+6522
+%%EOF
