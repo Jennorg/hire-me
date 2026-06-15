@@ -7,17 +7,14 @@ export async function POST(req: NextRequest) {
   try {
     const formData = await req.formData();
     const file = formData.get("file") as File;
-    const jobId = formData.get("jobId") as string;
+    const jobId = formData.get("jobId") as string | null;
+    const name = formData.get("name") as string | null;
+    const email = formData.get("email") as string | null;
+    const analysisStr = formData.get("analysis") as string | null;
 
     if (!file) {
       return NextResponse.json(
         { error: "No se encontró ningún archivo PDF en la petición." },
-        { status: 400 }
-      );
-    }
-    if (!jobId) {
-      return NextResponse.json(
-        { error: "El ID de la vacante (jobId) es requerido." },
         { status: 400 }
       );
     }
@@ -43,8 +40,33 @@ export async function POST(req: NextRequest) {
     const arrayBuffer = await file.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
 
-    // Run pipeline
-    const candidate = await cvPipelineService.processCv(buffer, file.name, jobId);
+    // Run pipeline or direct registration
+    let candidate;
+    if (analysisStr) {
+      const analysisObj = JSON.parse(analysisStr);
+      if (!jobId) {
+        return NextResponse.json(
+          { error: "El campo jobId es requerido para registrar con un análisis precalulado." },
+          { status: 400 }
+        );
+      }
+      candidate = await cvPipelineService.registerWithAnalysis(
+        buffer,
+        file.name,
+        jobId,
+        name || "",
+        email || "",
+        analysisObj
+      );
+    } else {
+      candidate = await cvPipelineService.processCv(
+        buffer,
+        file.name,
+        jobId || undefined,
+        name || undefined,
+        email || undefined
+      );
+    }
 
     return NextResponse.json(candidate, { status: 201 });
   } catch (error: any) {

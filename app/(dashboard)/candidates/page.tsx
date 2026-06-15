@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { StateHandler } from "@/components/shared/StateHandler";
 import { 
   UserPlus, 
@@ -16,9 +16,10 @@ import {
   FileUp,
   User
 } from "lucide-react";
-import BulkIngestion from "@/modules/candidates/components/BulkIngestion";
+import UnifiedCandidateRegistration from "@/modules/candidates/components/UnifiedCandidateRegistration";
 import { CandidateKanban } from "@/modules/candidates/components/CandidateKanban";
 import { CandidateForm } from "@/modules/candidates/components/CandidateForm";
+import { AIApprovalInbox } from "@/modules/candidates/components/AIApprovalInbox";
 import { useCandidates } from "@/modules/candidates/hooks/useCandidates";
 import { useJobs } from "@/modules/jobs/hooks/useJobs";
 import { Button } from "@/components/ui/button";
@@ -49,11 +50,15 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
-import { Candidate } from "@/modules/candidates/types";
+import { Candidate, CandidateStatus } from "@/modules/candidates/types";
 
 export default function CandidatesPage() {
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [modalTab, setModalTab] = useState<"manual" | "bulk">("manual");
   const [editingCandidate, setEditingCandidate] = useState<Candidate | null>(null);
   const [viewMode, setViewMode] = useState<"table" | "kanban">("kanban");
   const { candidates, isLoading: isLoadingCandidates, error: candidatesError, updateCandidateStatus, refresh } = useCandidates();
@@ -74,13 +79,11 @@ export default function CandidatesPage() {
 
   const handleEdit = (candidate: Candidate) => {
     setEditingCandidate(candidate);
-    setModalTab("manual");
     setIsModalOpen(true);
   };
 
   const handleNew = () => {
     setEditingCandidate(null);
-    setModalTab("manual");
     setIsModalOpen(true);
   };
 
@@ -88,6 +91,38 @@ export default function CandidatesPage() {
     setIsModalOpen(false);
     setEditingCandidate(null);
     refresh();
+  };
+
+  const handleApprove = async (id: string, status: CandidateStatus) => {
+    try {
+      await updateCandidateStatus(id, status);
+      toast({
+        title: "Candidato aprobado",
+        description: `El candidato ha sido movido a la etapa de ${status}.`,
+      });
+    } catch (err) {
+      toast({
+        title: "Error",
+        description: "No se pudo actualizar el estado del candidato.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleReject = async (id: string) => {
+    try {
+      await updateCandidateStatus(id, "Rechazado");
+      toast({
+        title: "Candidato rechazado",
+        description: "El candidato ha sido movido a la lista de descartados.",
+      });
+    } catch (err) {
+      toast({
+        title: "Error",
+        description: "No se pudo actualizar el estado del candidato.",
+        variant: "destructive",
+      });
+    }
   };
 
   const filteredCandidates = candidates.filter(candidate => {
@@ -114,10 +149,10 @@ export default function CandidatesPage() {
             variant="outline" 
             size="icon" 
             onClick={refresh} 
-            disabled={isLoading}
+            disabled={mounted ? isLoading : false}
             className="h-9 w-9 border-zinc-200 dark:border-zinc-800"
           >
-            <RefreshCcw className={cn("w-4 h-4", isLoading && "animate-spin")} />
+            <RefreshCcw className={cn("w-4 h-4", (mounted && isLoading) && "animate-spin")} />
           </Button>
 
           <div className="hidden md:flex items-center bg-zinc-100 dark:bg-zinc-800 p-1 rounded-lg border border-zinc-200 dark:border-zinc-700">
@@ -149,40 +184,18 @@ export default function CandidatesPage() {
               <UserPlus className="w-4 h-4" />
               Nuevo Candidato
             </Button>
-            <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+            <DialogContent className={cn("max-h-[90vh] overflow-y-auto transition-all", editingCandidate ? "max-w-2xl" : "max-w-4xl")}>
               <DialogHeader>
                 <DialogTitle>
-                  {editingCandidate ? `Editar Candidato: ${editingCandidate.name}` : "Agregar Nuevo Candidato"}
+                  {editingCandidate ? `Editar Candidato: ${editingCandidate.name}` : "Registrar Candidatos"}
                 </DialogTitle>
-                {!editingCandidate && (
-                  <div className="flex gap-1 p-1 bg-zinc-100 dark:bg-zinc-800 rounded-lg mt-4 border border-zinc-200 dark:border-zinc-700">
-                    <Button
-                      variant={modalTab === "manual" ? "secondary" : "ghost"}
-                      size="sm"
-                      className={cn("flex-1 h-8 gap-2", modalTab === "manual" && "bg-white dark:bg-zinc-950 shadow-sm")}
-                      onClick={() => setModalTab("manual")}
-                    >
-                      <User className="w-3.5 h-3.5" />
-                      Manual
-                    </Button>
-                    <Button
-                      variant={modalTab === "bulk" ? "secondary" : "ghost"}
-                      size="sm"
-                      className={cn("flex-1 h-8 gap-2", modalTab === "bulk" && "bg-white dark:bg-zinc-950 shadow-sm")}
-                      onClick={() => setModalTab("bulk")}
-                    >
-                      <FileUp className="w-3.5 h-3.5" />
-                      Bulk Ingestion (IA)
-                    </Button>
-                  </div>
-                )}
               </DialogHeader>
               
               <div className="mt-4">
-                {modalTab === "manual" ? (
-                  <CandidateForm onSuccess={handleSuccess} initialData={editingCandidate || {}} />
+                {editingCandidate ? (
+                  <CandidateForm onSuccess={handleSuccess} initialData={editingCandidate} />
                 ) : (
-                  <BulkIngestion onSuccess={handleSuccess} />
+                  <UnifiedCandidateRegistration onSuccess={handleSuccess} />
                 )}
               </div>
             </DialogContent>
@@ -215,6 +228,14 @@ export default function CandidatesPage() {
           </select>
         </div>
       </div>
+
+      {!isLoading && !error && (
+        <AIApprovalInbox 
+          candidates={candidates} 
+          onApprove={handleApprove} 
+          onReject={handleReject} 
+        />
+      )}
 
       <StateHandler 
         status={isLoading ? "loading" : error ? "error" : filteredCandidates.length === 0 ? "empty" : "success"}
