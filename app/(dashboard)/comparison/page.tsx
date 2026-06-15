@@ -30,7 +30,7 @@ export default function ComparisonPage() {
   }, [selectedJobId]);
 
   const activeJobCandidates = candidates.filter(
-    (c) => c.job_id === selectedJobId
+    (c) => c.job_id === selectedJobId && c.status !== 'Rechazado'
   );
 
   const toggleCandidate = (id: string) => {
@@ -195,6 +195,20 @@ export default function ComparisonPage() {
                           <SkillBar label="Experiencia" value={candidate.displaySkills.experience} indicatorClassName="bg-orange-500" />
                           <SkillBar label="Cultura" value={candidate.displaySkills.culture} indicatorClassName="bg-green-500" />
                         </div>
+
+                        {/* Habilidades destacadas */}
+                        {candidate.insight?.suggestions && candidate.insight.suggestions.length > 0 && (
+                          <div className="pt-4 border-t dark:border-zinc-800">
+                            <p className="text-[10px] font-bold uppercase tracking-widest text-zinc-500 mb-2">Sugerencias de desarrollo</p>
+                            <div className="flex flex-wrap gap-2">
+                              {candidate.insight.suggestions.slice(0, 3).map((skill, i) => (
+                                <span key={i} className="px-2 py-1 bg-zinc-100 dark:bg-zinc-800 rounded-full text-[10px] font-medium text-zinc-700 dark:text-zinc-300">
+                                  {skill}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                        )}
 
                         <div className="pt-4 border-t dark:border-zinc-800 grid grid-cols-2 gap-4">
                           <div className="flex items-center gap-2">
