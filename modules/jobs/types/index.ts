@@ -18,6 +18,7 @@ export const jobSchema = z.object({
   created_at: z.string().optional(),
   updated_at: z.string().optional(),
   updated_by: z.string().uuid().optional(),
+  candidates: z.array(z.object({ id: z.string(), status: z.string().optional() })).optional(),
 });
 
 export type Job = z.infer<typeof jobSchema>;

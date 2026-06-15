@@ -117,7 +117,12 @@ export default function JobsPage() {
               <CardFooter className="pt-4 border-t dark:border-zinc-800 flex items-center justify-between">
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                   <Users className="w-4 h-4" />
-                  <span className="font-medium text-zinc-900 dark:text-zinc-100">0 aplicantes</span>
+                  <span className="font-medium text-zinc-900 dark:text-zinc-100">
+                    {(() => {
+                      const activeCount = job.candidates?.filter(c => c.status !== 'Rechazado').length || 0;
+                      return `${activeCount} ${activeCount === 1 ? 'aplicante activo' : 'aplicantes activos'}`;
+                    })()}
+                  </span>
                 </div>
                 <div className="flex items-center gap-2">
                   <Button 

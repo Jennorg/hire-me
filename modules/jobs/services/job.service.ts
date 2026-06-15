@@ -5,7 +5,7 @@ export const jobService = {
   async getAll() {
     const { data, error } = await supabase
       .from("jobs")
-      .select("*")
+      .select("*, candidates(id, status)")
       .order("created_at", { ascending: false });
 
     if (error) throw error;
@@ -15,7 +15,7 @@ export const jobService = {
   async getById(id: string) {
     const { data, error } = await supabase
       .from("jobs")
-      .select("*")
+      .select("*, candidates(id, status)")
       .eq("id", id)
       .single();
 
