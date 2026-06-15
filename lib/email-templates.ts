@@ -6,8 +6,10 @@ export function getEmailTemplate(params: {
   recruiterName: string;
   scheduledAt?: string | null;
   meetingLink?: string | null;
+  candidateEmail?: string | null;
+  bookingUrl?: string | null;
 }) {
-  const { candidateName, newStage, vacancyTitle, companyName, recruiterName, scheduledAt, meetingLink } = params;
+  const { candidateName, newStage, vacancyTitle, companyName, recruiterName, scheduledAt, meetingLink, candidateEmail, bookingUrl } = params;
 
   let subject = "";
   let preheader = "";
@@ -65,6 +67,18 @@ export function getEmailTemplate(params: {
             ${meetingLink ? `<p style="margin: 0; color: #1e1b4b;"><strong>Plataforma/Enlace:</strong> <a href="${meetingLink}" target="_blank" style="color: #6d28d9; text-decoration: underline; font-weight: bold;">Unirse a la Reunión</a></p>` : ""}
           </div>
         `;
+      } else if (bookingUrl) {
+        detailsHtml = `
+          <p style="margin: 20px 0 16px 0;">Por favor, selecciona la fecha y hora que mejor te convenga para nuestra entrevista haciendo clic en el siguiente botón:</p>
+        `;
+        
+        const cleanUrl = bookingUrl.includes("?") ? `${bookingUrl}&` : `${bookingUrl}?`;
+        const personalizedUrl = `${cleanUrl}name=${encodeURIComponent(candidateName)}&email=${encodeURIComponent(candidateEmail || "")}`;
+        actionButton = `
+          <div style="text-align: center; margin: 24px 0 12px 0;">
+            <a href="${personalizedUrl}" target="_blank" style="background-color: #8b5cf6; color: #ffffff; text-decoration: none; padding: 12px 24px; border-radius: 8px; font-weight: bold; display: inline-block; box-shadow: 0 4px 6px -1px rgba(139, 92, 246, 0.2);">Programar mi Entrevista</a>
+          </div>
+        `;
       } else {
         detailsHtml = `
           <p style="margin: 20px 0 16px 0;">En breve nos comunicaremos contigo para agendar el día y la hora de nuestro encuentro.</p>
@@ -77,7 +91,7 @@ export function getEmailTemplate(params: {
         ${detailsHtml}
       `;
 
-      if (meetingLink) {
+      if (scheduledAt && meetingLink) {
         actionButton = `
           <div style="text-align: center; margin: 24px 0 12px 0;">
             <a href="${meetingLink}" target="_blank" style="background-color: #8b5cf6; color: #ffffff; text-decoration: none; padding: 12px 24px; border-radius: 8px; font-weight: bold; display: inline-block; box-shadow: 0 4px 6px -1px rgba(139, 92, 246, 0.2);">Unirse a la Entrevista</a>

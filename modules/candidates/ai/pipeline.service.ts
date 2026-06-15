@@ -486,6 +486,17 @@ export const cvPipelineService = {
   ): Promise<Candidate> {
     try {
       console.log(`[Pipeline] Registering candidate ${name} for job ${jobId} using pre-calculated analysis.`);
+
+      // Force risk level to 'Low' if overall fit is high (above 75)
+      const scoreAverage = Math.round(
+        ((analysis.scores?.technical_fit || 0) +
+          (analysis.scores?.communication || 0) +
+          (analysis.scores?.culture_fit || 0) +
+          (analysis.scores?.experience_match || 0)) / 4
+      );
+      if (scoreAverage > 75) {
+        analysis.riskLevel = "Low";
+      }
       
       // 1. Upload file to Supabase Storage in the 'cvs' bucket
       const fileId = crypto.randomUUID();

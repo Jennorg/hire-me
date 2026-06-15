@@ -84,6 +84,74 @@ export default function ComparisonPage() {
     return aiSummary || `Basado en el análisis de IA, ${bestProfile.name} destaca por su profundidad técnica y score global superior (${bestProfile.totalScore}/100), mientras que ${sortedByCulture[0].name} muestra un fit cultural excepcionalmente alto (${sortedByCulture[0].displaySkills.culture}%). Para este rol de ${bestProfile.role || 'especialista'}, se recomienda priorizar el balance de habilidades técnicas y de comunicación.`;
   };
 
+  const getFitJustification = (candidate: any) => {
+    const score = candidate.totalScore;
+    const firstName = candidate.name ? candidate.name.trim().split(/\s+/)[0] : "El candidato";
+    
+    const skills = [
+      { label: 'aptitudes técnicas', value: candidate.displaySkills.technical, type: 'technical' },
+      { label: 'habilidades blandas', value: candidate.displaySkills.soft, type: 'soft' },
+      { label: 'experiencia laboral', value: candidate.displaySkills.experience, type: 'experience' },
+      { label: 'alineación cultural', value: candidate.displaySkills.culture, type: 'culture' }
+    ];
+    
+    // Sort skills to find best and worst
+    const sorted = [...skills].sort((a, b) => b.value - a.value);
+    const best = sorted[0];
+    const worst = sorted[sorted.length - 1];
+    
+    if (score > 75) {
+      let strengthText = "";
+      if (best.type === 'technical') {
+        strengthText = `destaca con un desempeño técnico sobresaliente (${Math.round(best.value)}%) y demuestra un amplio dominio de las tecnologías críticas para el puesto`;
+      } else if (best.type === 'experience') {
+        strengthText = `posee una trayectoria laboral sumamente sólida (${Math.round(best.value)}%) y cuenta con experiencia comprobable directamente alineada con el puesto`;
+      } else if (best.type === 'culture') {
+        strengthText = `muestra una excelente alineación cultural (${Math.round(best.value)}%) y valores que encajan de manera natural con la dinámica del equipo`;
+      } else {
+        strengthText = `sobresale en habilidades interpersonales y de comunicación (${Math.round(best.value)}%), competencias clave para el liderazgo y trabajo en equipo`;
+      }
+      
+      return {
+        isGood: true,
+        badgeText: "Buen Fit",
+        text: `${firstName} es considerado un excelente fit para el rol de ${candidate.role || 'especialista'} debido a que ${strengthText}. Se recomienda avanzar de inmediato a la etapa de entrevistas.`
+      };
+    } else {
+      let gapText = "";
+      let recText = "";
+      const classification = candidate.insight?.classification || "Junior";
+      
+      if (worst.type === 'technical') {
+        gapText = "presenta brechas en el dominio de las tecnologías clave requeridas";
+        if (classification === "Senior") {
+          recText = "se sugiere coordinar una entrevista técnica profunda con el equipo de ingeniería para evaluar su nivel real de expertise";
+        } else {
+          recText = "se recomienda asignar una prueba técnica práctica para validar sus competencias";
+        }
+      } else if (worst.type === 'experience') {
+        gapText = "cuenta con menor experiencia laboral comprobable de la sugerida para este puesto";
+        if (classification === "Senior" || classification === "Semi-Senior") {
+          recText = "se aconseja agendar una entrevista de validación de trayectoria para evaluar proyectos previos y madurez";
+        } else {
+          recText = "se sugiere una prueba técnica básica o entrevista inicial para evaluar su potencial de crecimiento";
+        }
+      } else if (worst.type === 'culture') {
+        gapText = "registra una alineación cultural preliminar baja";
+        recText = "se recomienda coordinar una entrevista de fit cultural y soft skills con el equipo";
+      } else {
+        gapText = "registra un desempeño moderado en comunicación o habilidades interpersonales";
+        recText = "se recomienda evaluar a fondo estas competencias en una entrevista inicial de filtrado";
+      }
+      
+      return {
+        isGood: false,
+        badgeText: "Alineación Baja / Media",
+        text: `${firstName} ${gapText}. Como siguiente paso, ${recText}.`
+      };
+    }
+  };
+
   return (
     <div className="space-y-8">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -196,26 +264,45 @@ export default function ComparisonPage() {
                           <SkillBar label="Cultura" value={candidate.displaySkills.culture} indicatorClassName="bg-green-500" />
                         </div>
 
-                        {/* Habilidades destacadas */}
-                        {candidate.insight?.suggestions && candidate.insight.suggestions.length > 0 && (
-                          <div className="pt-4 border-t dark:border-zinc-800">
-                            <p className="text-[10px] font-bold uppercase tracking-widest text-zinc-500 mb-2">Sugerencias de desarrollo</p>
-                            <div className="flex flex-wrap gap-2">
-                              {candidate.insight.suggestions.slice(0, 3).map((skill, i) => (
-                                <span key={i} className="px-2 py-1 bg-zinc-100 dark:bg-zinc-800 rounded-full text-[10px] font-medium text-zinc-700 dark:text-zinc-300">
-                                  {skill}
-                                </span>
-                              ))}
-                            </div>
+                        {/* Análisis de Fit */}
+                        {candidate.insight?.summary && (
+                          <div className="pt-4 border-t dark:border-zinc-800 space-y-1">
+                            <p className="text-[10px] font-bold uppercase tracking-widest text-zinc-500">Análisis de Fit</p>
+                            <p className="text-xs text-zinc-600 dark:text-zinc-300 leading-relaxed font-semibold">
+                              {candidate.insight.summary}
+                            </p>
                           </div>
                         )}
+
+                        {/* Justificación de Fit */}
+                        {(() => {
+                          const justification = getFitJustification(candidate);
+                          return (
+                            <div className="pt-4 border-t dark:border-zinc-800 space-y-2">
+                              <div className="flex items-center justify-between">
+                                <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-500">Justificación de Fit</span>
+                                <span className={cn(
+                                  "px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase tracking-wide border",
+                                  justification.isGood 
+                                    ? "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/20 dark:text-emerald-400 dark:border-emerald-900/50" 
+                                    : "bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/20 dark:text-rose-400 dark:border-rose-900/50"
+                                )}>
+                                  {justification.badgeText}
+                                </span>
+                              </div>
+                              <p className="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed font-medium">
+                                {justification.text}
+                              </p>
+                            </div>
+                          );
+                        })()}
 
                         <div className="pt-4 border-t dark:border-zinc-800 grid grid-cols-2 gap-4">
                           <div className="flex items-center gap-2">
                             <div className="p-2 bg-green-50 dark:bg-green-900/20 rounded-lg">
                               <Zap className="w-4 h-4 text-green-600" />
                             </div>
-                            <span className="text-[11px] font-bold">Risk: {candidate.insight?.risk_level || 'Low'}</span>
+                            <span className="text-[11px] font-bold">Risk: {candidate.totalScore > 75 ? 'Low' : (candidate.insight?.risk_level || 'Low')}</span>
                           </div>
                           <div className="flex items-center gap-2">
                             <div className="p-2 bg-zinc-50 dark:bg-zinc-800 rounded-lg">

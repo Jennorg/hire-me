@@ -131,7 +131,7 @@ export default function BulkIngestion({ onSuccess }: BulkIngestionProps) {
           result: {
             summary: candidate.ai_insights?.[0]?.summary || "CV analizado correctamente.",
             classification: candidate.ai_insights?.[0]?.classification || "Senior",
-            riskLevel: candidate.ai_insights?.[0]?.risk_level || "Low"
+            riskLevel: (candidate.score || 0) > 75 ? "Low" : (candidate.ai_insights?.[0]?.risk_level || "Low")
           }
         } : f
       ));

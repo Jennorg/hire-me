@@ -30,8 +30,10 @@ async function triggerWorkflow(
         newStage,
         vacancyTitle: job?.title ?? "la vacante",
         companyName: recruiter?.company_name ?? "nuestro equipo",
+        recruiterId: recruiter?.id ?? "",
         recruiterEmail: recruiter?.email ?? "",
         recruiterName: recruiter?.full_name ?? "Reclutador",
+        recruiterBookingUrl: recruiter?.booking_url ?? "",
         appUrl: window.location.origin,
         scheduledAt,
         meetingLink,
@@ -102,7 +104,7 @@ export const candidateService = {
         *,
         jobs:job_id (
           title,
-          recruiters:recruiter_id (id, email, full_name, company_name)
+          recruiters:recruiter_id (id, email, full_name, company_name, booking_url)
         )
       `)
       .eq("id", id)
@@ -132,29 +134,14 @@ export const candidateService = {
 
     if (error) throw error;
 
-    // 3. Crear registro de entrevista si es la etapa de Entrevista y se proporcionaron los datos
-    if (status === "Entrevista" && scheduledAt) {
-      const job = current.jobs as any;
-      const recruiter = job?.recruiters as any;
-
-      const { error: interviewError } = await supabase
-        .from("interviews")
-        .insert({
-          candidate_id: id,
-          recruiter_id: recruiter?.id || null,
-          scheduled_at: scheduledAt,
-          meeting_link: meetingLink || null,
-          status: "scheduled",
-        });
-
-      if (interviewError) {
-        console.error("[candidateService] Error al crear entrevista:", interviewError);
-      }
-    }
+    // 3. El registro de entrevista (interviews) lo crea n8n en Flujo 3
+    //    después de crear el evento en Google Calendar, para incluir el
+    //    Meet link y el google_event_id en el mismo INSERT.
+    //    Aquí solo disparamos el flujo de n8n con los datos necesarios.
 
     // 4. Disparar flujo de n8n (Flujo 2 o 3)
     console.log(`[candidateService] Disparando flujo n8n para candidato ${id} a estado ${status}`);
-    triggerWorkflow(current, status, scheduledAt, meetingLink);
+    await triggerWorkflow(current, status, scheduledAt, meetingLink);
 
     return data as Candidate;
   },

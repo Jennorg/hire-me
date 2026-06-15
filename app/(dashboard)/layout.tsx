@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Users, Briefcase, GitBranch, BarChart3, PieChart, LogOut, Settings, User } from 'lucide-react';
+import { Users, Briefcase, BarChart3, PieChart, LogOut, Settings, User } from 'lucide-react';
 import { 
   Avatar, 
   AvatarFallback, 
@@ -40,7 +40,6 @@ export default function DashboardLayout({
     { name: 'Vacantes', href: '/jobs', icon: Briefcase },
     { name: 'Comparativa', href: '/comparison', icon: BarChart3 },
     { name: 'Métricas', href: '/metrics', icon: PieChart },
-    { name: 'Workflows', href: '/workflows', icon: GitBranch },
   ];
 
   return (

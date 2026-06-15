@@ -187,7 +187,13 @@ export const AIApprovalInbox: React.FC<AIApprovalInboxProps> = ({
             ? candidate.ai_insights[0]
             : (candidate.ai_insights as any);
 
-          const riskLevel = insight?.risk_level as keyof typeof riskConfig | undefined;
+          const isHighFit = (candidate.score ?? 0) > 75;
+          let rawRiskLevel = isHighFit ? "Low" : (insight?.risk_level || "Low");
+          if (rawRiskLevel.toLowerCase() === "low") rawRiskLevel = "Low";
+          else if (rawRiskLevel.toLowerCase() === "medium") rawRiskLevel = "Medium";
+          else if (rawRiskLevel.toLowerCase() === "high") rawRiskLevel = "High";
+          
+          const riskLevel = rawRiskLevel as keyof typeof riskConfig;
           const risk = riskLevel ? riskConfig[riskLevel] : null;
 
           // Etapa a la que se moverá si el reclutador aprueba

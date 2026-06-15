@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/server";
 import { z } from "zod";
+import { getEmailTemplate } from "@/lib/email-templates";
 
 // Schema del payload de evaluación IA (generado por cvPipelineService)
 const aiEvaluationSchema = z.object({
@@ -59,12 +60,33 @@ function determineSuggestedStep(
  * POST /api/n8n/webhook/ai-evaluation
  *
  * Disparado por el pipeline de IA (cvPipelineService) inmediatamente después
- * de procesar un CV. Este endpoint envía el payload al webhook de n8n para
- * iniciar el flujo de automatización.
- *
- * También actualiza el status del candidato a "Revisión" para que aparezca
- * en el AIApprovalInbox del reclutador.
+ * de procesar un CV. Este endpoint realiza las actualizaciones de base de datos
+ * correspondientes (auto-avance o puesta en Revisión) y luego envía el payload
+ * a n8n para que envíe los correos correspondientes.
  */
+const stageMapping: Record<
+  "interview" | "technical_test" | "reject" | "review",
+  "Entrevista" | "Prueba Técnica" | "Rechazado" | "Revisión"
+> = {
+  interview: "Entrevista",
+  technical_test: "Prueba Técnica",
+  reject: "Rechazado",
+  review: "Revisión",
+};
+
+function getSuggestedStage(
+  suggestedNextStep: "interview" | "technical_test" | "reject" | "review",
+  classification: "Senior" | "Semi-Senior" | "Junior"
+): "Entrevista" | "Prueba Técnica" | "Rechazado" {
+  if (suggestedNextStep === "interview") return "Entrevista";
+  if (suggestedNextStep === "technical_test") return "Prueba Técnica";
+  if (suggestedNextStep === "reject") return "Rechazado";
+  
+  // Para 'review', sugerimos según la clasificación
+  if (classification === "Senior") return "Entrevista";
+  if (classification === "Semi-Senior" || classification === "Junior") return "Prueba Técnica";
+  return "Entrevista";
+}
 export async function POST(req: NextRequest) {
   // Verificar autenticación interna
   const authHeader = req.headers.get("authorization");
@@ -91,6 +113,7 @@ export async function POST(req: NextRequest) {
 
   const payload = parsed.data;
   const suggestedNextStep = determineSuggestedStep(payload);
+  const autoAdvance = suggestedNextStep !== "review" && payload.riskLevel !== "High";
 
   try {
     // 1. Enriquecer con datos del candidato (nombre, email, vacante)
@@ -112,19 +135,68 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // 2. Mover a "Revisión" para que aparezca en el AIApprovalInbox
-    await supabaseAdmin
+    const previousStage = candidate.status;
+    const finalSuggestedStage = getSuggestedStage(suggestedNextStep, payload.classification);
+
+    // 2. Preparar el payload de actualización para la BD
+    const updatePayload: Record<string, any> = {
+      updated_at: new Date().toISOString(),
+    };
+
+    if (autoAdvance) {
+      updatePayload.status = finalSuggestedStage;
+      updatePayload.approval_pending = false;
+      updatePayload.approval_suggested_stage = null;
+      updatePayload.approval_ai_summary = null;
+      updatePayload.approval_requested_at = null;
+    } else {
+      updatePayload.status = "Revisión";
+      updatePayload.approval_pending = true;
+      updatePayload.approval_suggested_stage = finalSuggestedStage;
+      updatePayload.approval_ai_summary = payload.summary;
+      updatePayload.approval_requested_at = new Date().toISOString();
+    }
+
+    // 3. Ejecutar actualización en Supabase
+    const { error: updateError } = await supabaseAdmin
       .from("candidates")
-      .update({
-        status: "Revisión",
-        updated_at: new Date().toISOString(),
-      })
+      .update(updatePayload)
       .eq("id", payload.candidateId);
 
-    // 3. Construir payload completo para n8n
+    if (updateError) {
+      throw new Error(`Error al actualizar estado del candidato: ${updateError.message}`);
+    }
+
+    // 4. Registrar en audit_logs
+    const finalStage = autoAdvance ? finalSuggestedStage : "Revisión";
+    await supabaseAdmin.from("audit_logs").insert({
+      table_name: "candidates",
+      record_id: payload.candidateId,
+      action: "STATUS_CHANGE",
+      old_data: { status: previousStage, source: "manual" },
+      new_data: {
+        status: finalStage,
+        source: "ai_pipeline",
+        auto_advanced: autoAdvance,
+        suggested_stage: finalSuggestedStage,
+      },
+    });
+
     const job = candidate.jobs as any;
     const recruiter = job?.recruiters as any;
 
+    // 5. Generar emailSubject e emailHtml usando la plantilla
+    const { subject: emailSubject, html: emailHtml } = getEmailTemplate({
+      candidateName: candidate.name,
+      newStage: finalStage,
+      vacancyTitle: job?.title ?? "la vacante",
+      companyName: recruiter?.company_name ?? "nuestro equipo",
+      recruiterName: recruiter?.full_name ?? "Reclutador",
+      scheduledAt: null,
+      meetingLink: null,
+    });
+
+    // 6. Construir payload completo para n8n
     const n8nPayload = {
       // Datos del candidato
       candidateId: candidate.id,
@@ -146,7 +218,10 @@ export async function POST(req: NextRequest) {
       // Lógica de automatización
       suggestedNextStep,
       matchThreshold: payload.matchThreshold,
-      autoAdvance: suggestedNextStep !== "review" && payload.riskLevel !== "High",
+      autoAdvance,
+      // Plantilla de email lista para enviar
+      emailSubject,
+      emailHtml,
       // Metadata
       evaluatedAt: new Date().toISOString(),
       appUrl: (() => {
@@ -156,7 +231,7 @@ export async function POST(req: NextRequest) {
       })(),
     };
 
-    // 4. Enviar a n8n (fire-and-forget con timeout)
+    // 7. Enviar a n8n (fire-and-forget con timeout)
     const n8nWebhookUrl = process.env.N8N_WEBHOOK_URL;
     let n8nTriggered = false;
     let n8nError: string | null = null;
@@ -202,7 +277,7 @@ export async function POST(req: NextRequest) {
       {
         success: true,
         candidateId: candidate.id,
-        updatedStatus: "Revisión",
+        updatedStatus: finalStage,
         suggestedNextStep,
         n8nTriggered,
         n8nError,
@@ -222,3 +297,4 @@ export async function POST(req: NextRequest) {
     );
   }
 }
+

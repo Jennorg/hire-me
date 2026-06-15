@@ -137,6 +137,19 @@ export const cvParserService = {
       }
 
       // Format and return strictly mapped result
+      const scores = {
+        technical_fit: Number(parsedJson.scores?.technical_fit) || 50,
+        communication: Number(parsedJson.scores?.communication) || 50,
+        culture_fit: Number(parsedJson.scores?.culture_fit) || 50,
+        experience_match: Number(parsedJson.scores?.experience_match) || 50,
+      };
+
+      // Calculate average score to override risk level if fit is high (above 75)
+      const averageScore = Math.round(
+        (scores.technical_fit + scores.communication + scores.culture_fit + scores.experience_match) / 4
+      );
+      const riskLevel = averageScore > 75 ? "Low" : (parsedJson.riskLevel || "Medium");
+
       return {
         name: parsedJson.candidateName || extractedName,
         email: parsedJson.candidateEmail || extractedEmail,
@@ -144,13 +157,8 @@ export const cvParserService = {
         summary: parsedJson.summary || "Perfil procesado por IA.",
         classification: parsedJson.classification || "Semi-Senior",
         suggestions: Array.isArray(parsedJson.suggestions) ? parsedJson.suggestions : ["Programar entrevista de filtrado"],
-        riskLevel: parsedJson.riskLevel || "Medium",
-        scores: {
-          technical_fit: Number(parsedJson.scores?.technical_fit) || 50,
-          communication: Number(parsedJson.scores?.communication) || 50,
-          culture_fit: Number(parsedJson.scores?.culture_fit) || 50,
-          experience_match: Number(parsedJson.scores?.experience_match) || 50,
-        },
+        riskLevel,
+        scores,
         rawText,
         recommendedJobId: parsedJson.recommendedJobId || null,
       };

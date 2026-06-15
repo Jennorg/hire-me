@@ -14,7 +14,9 @@ import {
   List,
   RefreshCcw,
   FileUp,
-  User
+  User,
+  Calendar,
+  CalendarClock
 } from "lucide-react";
 import UnifiedCandidateRegistration from "@/modules/candidates/components/UnifiedCandidateRegistration";
 import { CandidateKanban } from "@/modules/candidates/components/CandidateKanban";
@@ -401,29 +403,31 @@ export default function CandidatesPage() {
                   type="button"
                   onClick={() => setSchedulingMethod("auto")}
                   className={cn(
-                    "p-3 rounded-xl border text-left flex flex-col gap-1 transition-all text-xs font-semibold",
+                    "p-4 rounded-xl border text-left flex flex-col gap-2 transition-all text-xs font-semibold",
                     schedulingMethod === "auto"
                       ? "border-primary bg-primary/5 ring-1 ring-primary text-primary"
                       : "border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:bg-zinc-50 dark:hover:bg-zinc-950"
                   )}
                 >
-                  <span>🤖 Autoprogramación</span>
-                  <span className="text-[10px] font-normal text-muted-foreground mt-1">
-                    El candidato elige su horario (Google Calendar).
+                  <Calendar className={cn("w-5 h-5", schedulingMethod === "auto" ? "text-primary" : "text-zinc-400 dark:text-zinc-500")} />
+                  <span className="font-bold">Autoprogramación</span>
+                  <span className="text-[10px] font-normal text-muted-foreground mt-0.5">
+                    El candidato elige su horario según tu disponibilidad.
                   </span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setSchedulingMethod("manual")}
                   className={cn(
-                    "p-3 rounded-xl border text-left flex flex-col gap-1 transition-all text-xs font-semibold",
+                    "p-4 rounded-xl border text-left flex flex-col gap-2 transition-all text-xs font-semibold",
                     schedulingMethod === "manual"
                       ? "border-primary bg-primary/5 ring-1 ring-primary text-primary"
                       : "border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:bg-zinc-50 dark:hover:bg-zinc-950"
                   )}
                 >
-                  <span>✍️ Agendar manualmente</span>
-                  <span className="text-[10px] font-normal text-muted-foreground mt-1">
+                  <CalendarClock className={cn("w-5 h-5", schedulingMethod === "manual" ? "text-primary" : "text-zinc-400 dark:text-zinc-500")} />
+                  <span className="font-bold">Agendamiento manual</span>
+                  <span className="text-[10px] font-normal text-muted-foreground mt-0.5">
                     Ingresar fecha/hora y enlace de reunión específicos ahora.
                   </span>
                 </button>

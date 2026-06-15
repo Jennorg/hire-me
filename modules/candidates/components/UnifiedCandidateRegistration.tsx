@@ -262,7 +262,7 @@ export default function UnifiedCandidateRegistration({ onSuccess }: UnifiedCandi
           result: {
             summary: insights.summary || "CV re-evaluado exitosamente.",
             classification: insights.classification || "Senior",
-            riskLevel: insights.risk_level || "Low",
+            riskLevel: (candidate.score || 0) > 75 ? "Low" : (insights.risk_level || "Low"),
             score: candidate.score || 0,
           }
         } : r));
@@ -361,7 +361,7 @@ export default function UnifiedCandidateRegistration({ onSuccess }: UnifiedCandi
             result: {
               summary: insights.summary || "CV registrado exitosamente.",
               classification: insights.classification || "Junior",
-              riskLevel: insights.risk_level || "Low",
+              riskLevel: (candidate.score || 0) > 75 ? "Low" : (insights.risk_level || "Low"),
               score: candidate.score || 0,
             }
           } : r));
